@@ -1990,6 +1990,12 @@ Over 25 mm mosaic 9 to 23 % of the speeds were 20 to 80 cm/s wrong. `bottom-trac
 Checked on two close pictures first (measured-bars 162); now by comparing pairs of many ages, which a wrong tile cannot all fit
 (`flow/still_floor.py`, 164). `test_still_floor.py`.
 
+### B-219: a model that got its `.hef` lost its detector wherever there is no Hailo `REPRODUCED 2026-12-26` **FIXED**
+
+`sauvc_v8s` flew all night as a `.pt`. With its `.hef` beside it (#913) the stem resolved to that one on every computer, the simulator and the dev boxes had no
+`hailo_platform` to run it, and both missions ended after 22 s: no detector. Main was so for an hour; the vehicle was never touched by it. The `.pt` is taken now
+where no Hailo runtime is and PyTorch is there (`detection/yolo.py`); a vehicle whose runtime broke still says so. Found by flying main itself, not the tree the work was done in.
+
 ### B-218: one vision process that could not start stopped the manager, on every deck file with a `nodes:` section `REPRODUCED 2026-12-26` **FIXED IN HOST TESTS**
 
 A model name that did not exist ended the forward detector. Its restart, 2 s later, ended the launch: `AssertionError` in launch_ros, and the manager was
