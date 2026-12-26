@@ -15,10 +15,10 @@ from arati_control import seen
 from arati_control.around import Around, Sight
 from arati_control.flow_path import heading_at
 from arati_control.motion_vision.control import EDGE_MARGIN
-from arati_vision.box_place import box_bearing, box_place, cut_off, place_below, round_below, whole_height
+from arati_vision.box_place import box_bearing, box_place, cut_off, lying, place_below, round_below, whole_height
 from arati_vision.optics import rectifier_for
 from arati_vision.stamps import capture_monotonic
-from arati_vision.target_geometry import height_for, mouth_for, width_for
+from arati_vision.target_geometry import height_for, lies_under, mouth_for, width_for
 
 
 FLOOR_KEPT_S = 60.0                 # 24 m at the speed a mission swims, 9 cm of SAUVC's slope at the worst
@@ -308,9 +308,28 @@ class SeenMixin:
     def _from_behind(self, cam, optics, number, box):
         name, cx, cy = box[:3]
         height = self._vision_state_for(cam, preflight=False).image_size()[1]
+        if (tall := lies_under(name)) > 0.0:
+            return self._from_its_foot(cam, optics, number, box, tall, float(height))
         got = box_place(*optics, box[1:5], width_for(name), height_for(name), float(height))
         far, sd = both(got and (got.range_m, got.sd_m), self._by_two_eyes(box, self._seen_stamps[cam]) if cam == 'forward' else None)
         return seen.by_bearing(number, got.bearing if got else box_bearing(*optics, cx, cy), far, self._lens(cam), range_sd=sd)
+
+    def _from_its_foot(self, cam, optics, number, box, tall_m, image_height):
+        """What lies on the floor ahead, by where the foot of its box meets the floor: a bearing alone while the floor's depth or the
+        hull's lean is not known, or its foot is below the picture."""
+        lean, height = self.fc.get_attitude(), self._height_now() + self._forward_above()
+        got = None
+        if lean is not None and height > tall_m and box[2] + box[4] / 2.0 < image_height - 2.0:
+            got = lying(*optics, box[1:5], height, math.radians(lean['roll']), math.radians(lean['pitch']), tall_m)
+        return seen.by_bearing(number, got.bearing if got else box_bearing(*optics, box[1], box[2]),
+                               got and got.range_m, self._lens(cam), range_sd=got and got.sd_m)
+
+    @staticmethod
+    def _forward_above() -> float:
+        """How far the forward lens is above the bottom one, metres (`frames.yaml`)."""
+        from arati_localization import frames
+        at = frames.load()
+        return at.downward_cam[2] - at.forward_cam[2] if at.downward_cam and at.forward_cam else 0.0
 
     def _from_above(self, cam, optics, number, box):
         height = self._height_now()

@@ -21,6 +21,8 @@ def box_bearing(rect, K_rect, cx: float, cy: float) -> float:
     return math.atan2(u - float(K_rect[0][2]), float(K_rect[0][0]))
 
 
+LEAN_SD = math.radians(1.0)     # what the board's roll and pitch, the lens's own and a wave leave
+LONGEST_M = 8.0         # the drums' mat, seen from its end
 EDGE_SD_PX = 3.0        # what a box's width or height reads wrong by, from its two edges together
 WIDE_SD, TALL_SD = 0.06, 0.03   # and the share that stays at any size: a thing turned away is
                                 # narrower, and nothing upright is shorter
@@ -84,6 +86,34 @@ def place_below(rect, K_rect, cx: float, cy: float, height_m: float, roll: float
     cr, sr, cp, sp = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
     x, y, z = ahead * cp + (right * sr + cr) * sp, right * cr - sr, -ahead * sp + (right * sr + cr) * cp
     return (height_m * x / z, height_m * y / z) if z > 0.2 and height_m > 0.0 else None
+
+
+def on_the_floor(rect, K_rect, cx: float, cy: float, height_m: float, roll: float, pitch: float):
+    """`(ahead, right)` level metres from a lens that looks AHEAD to the point of a level floor `height_m` below it that it sees at a
+    point of the picture, or None when that ray does not come down within 30 heights. Angles as in `place_below`."""
+    u, v = (float(c) for c in _through(rect, [[cx, cy]])[0])
+    right, down = (u - float(K_rect[0][2])) / float(K_rect[0][0]), (v - float(K_rect[1][2])) / float(K_rect[1][1])
+    cr, sr, cp, sp = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
+    x, y, z = cp + (right * sr + down * cr) * sp, right * cr - down * sr, -sp + (right * sr + down * cr) * cp
+    return (height_m * x / z, height_m * y / z) if height_m > 0.0 and z > math.hypot(x, y) / 30.0 else None
+
+
+def lying(rect, K_rect, box, height_m: float, roll: float, pitch: float, tall_m: float):
+    """The `Place` of the middle of a wide thing that lies on the floor with others on it no taller than `tall_m`: the drums on their mat,
+    whose width in the picture says nothing, for it is 8 m one way and 2 the other. The foot of its box is its near edge, the top the
+    top of what stands furthest. None when the foot is no point of the floor."""
+    cx, cy, _, h = (float(v) for v in box)
+    near = on_the_floor(rect, K_rect, cx, cy + h / 2, height_m, roll, pitch)
+    if near is None:
+        return None
+    far = on_the_floor(rect, K_rect, cx, cy - h / 2, height_m - tall_m, roll, pitch)
+    a = math.hypot(*near)
+    b = min(math.hypot(*far) if far else math.inf, a + LONGEST_M)
+    b = max(a, b)
+    middle = (a + b) / 2.0
+    # A degree of lean, against the angle it is seen under; and it may be nearer or further within its own depth.
+    sd = math.hypot(middle ** 2 / height_m * LEAN_SD, (b - a) / 4.0, 0.05 * middle)
+    return Place(middle, sd, math.atan2(near[1], near[0]))
 
 
 def round_below(rect, K_rect, box, height_m: float, roll: float, pitch: float, radius_m: float, image_size):

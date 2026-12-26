@@ -162,6 +162,14 @@ sauvc:
   # worth 10 points and no mission may steer on this class -- pinned by
   # test_sauvc_target_acquisition.py.
 
+  drum_set:
+    # The mat with everything that stands on it, as one box, seen from ahead: 8 m one way and 2 the other, so its size in
+    # the picture says nothing of how far it is. It lies on the floor, and that does (box_place.lying).
+    width_m: 2.0
+    boxes: "the short side; not used for a range"
+    lies_under_m: 0.30    # the tallest thing standing on it, the drums
+    source: "SAUVC rulebook, target acquisition task"
+
   target_mat:
     # "A target zone is defined by a green coloured mat laid out on the floor
     #  of the pool. The mat is 8m × 2m in size."

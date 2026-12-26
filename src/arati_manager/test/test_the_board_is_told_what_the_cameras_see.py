@@ -318,6 +318,27 @@ def test_where_both_agree_they_are_weighed_and_a_gate_is_left_to_its_size():
     assert s.range_m == pytest.approx(5.0, rel=0.01)
 
 
+@pytest.mark.parametrize('known, cut', [(True, False), (False, False), (True, True)])
+def test_the_drums_on_their_mat_are_placed_by_the_floor_they_lie_on(known, cut):
+    n = _Node()
+    n.fc.get_attitude = lambda: {'depth': -0.5, 'roll': 0.0, 'pitch': 0.0}
+    if known:
+        n._on_floor_height(SimpleNamespace(range=1.335))
+    lens = 1.335 + n._forward_above()
+
+    def row(ahead, up=0.0):                             # of a point straight ahead, `up` above the floor
+        down = (lens - up) / ahead
+        s = N_WATER * math.sin(math.atan(down))
+        return 360.0 + F * s / math.sqrt(1 - s * s)
+    foot, top = 720.0 if cut else row(7.0), row(8.7, 0.3)       # its near edge, and the rim of the drums furthest off
+    (s, _), = n.see(('drum_set', 640.0, (foot + top) / 2, 500.0, foot - top, 0.9))
+    assert abs(s.bearing) < 1e-6
+    if known and not cut:
+        assert s.range_m == pytest.approx(7.85, abs=0.1) and 0.3 < s.sd_2 < 2.0
+    else:
+        assert s.range_m == 0.0                         # a bearing alone, and no guess
+
+
 def test_what_the_map_knows_by_another_name_is_not_told():
     """The orange flare, read as a blue one 8 m off: the board must not get a blue flare there."""
     n = _swimming(_Node(), x=0.0)
