@@ -49,7 +49,13 @@ done
 apt-get install -y -qq python3-venv python3-pip python3-pytest procps iproute2 > /dev/null
 
 echo "== the dependencies the package.xml files declare (rosdep)"
-rosdep update --rosdistro "$distro" > /dev/null
+# Its lists come from raw.githubusercontent.com, which answered 503 twice on 2026-12-26 and left a green change unmerged.
+for attempt in 1 2 3 4 5; do
+  if rosdep update --rosdistro "$distro" > /dev/null; then break; fi
+  if [[ "$attempt" == 5 ]]; then echo "ERROR: rosdep update failed 5 times"; exit 100; fi
+  echo "WARNING: rosdep update failed (attempt $attempt); again in $((attempt * 15)) s"
+  sleep $((attempt * 15))
+done
 # A package's 404 means the index is older than the pool: the security archive
 # published libgphoto2 mid-run on 2026-11-10 and failed three PRs at once. The
 # index is refreshed and the install tried again; a real missing dependency
