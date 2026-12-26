@@ -39,6 +39,7 @@ watched.
 from __future__ import annotations
 
 import json
+import math
 import time
 import zlib
 from collections import deque
@@ -140,6 +141,7 @@ def same_frame(msg, stamp) -> bool:
 # stay on the picture after it stopped. Older than this against the frame
 # being drawn, it is left off.
 FEATURES_MAX_AGE_S = 0.5
+RANGED_MAX_AGE_S = 0.3          # two eyes range ten pictures a second, the detector sixty
 
 
 def fresh(msg, stamp, max_age_s) -> bool:
@@ -325,13 +327,23 @@ def _corners(b):
     return ((x1, y1), (x2, y1), (x2, y2), (x1, y2))
 
 
+def by_two_eyes(box, ranged) -> str:
+    """How far the forward pair puts the thing in this box, in words; '' when it does not say (`stereo_node`)."""
+    near = [(iou(box, _box(d)), d.results[0].pose) for d in (ranged.detections if ranged else []) if _box(d)[4] == box[4]]
+    same, pose = max(near, key=lambda n: n[0], default=(0.0, None))
+    if same < SAME_THING_IOU:
+        return ''
+    return f'{pose.pose.position.z:.1f} m +/- {math.sqrt(pose.covariance[14]):.1f}'
+
+
 def annotate(stamp, detections=None, tracks=None, lock=None, candidates=None,
              contours=None, features=None, size=None,
-             trails=()) -> ImageAnnotations:
+             trails=(), ranged=None) -> ImageAnnotations:
     """One frame's annotations: everything the vision stack holds, each as itself.
 
     Nothing is left off; each thing says what it is. A detection is drawn in
-    its class's colour with class, score and the track carrying it. A track
+    its class's colour with class, score, the track carrying it and, with a
+    stereo pair, how far two eyes put it (`ranged`). A track
     on a box below the floor is faint and says `weak`; one with nothing under
     it this frame is grey and says `coasting` (the tracker predicting). A
     candidate below the floor is thin, with its class and score. The lock is
@@ -412,7 +424,7 @@ def annotate(stamp, detections=None, tracks=None, lock=None, candidates=None,
     for b in dets:
         rgba = class_colour(b[4])
         ids = ' '.join(f'#{t}' for t in carried(b))
-        words = ' '.join(filter(None, (b[4], f'{b[5]:.2f}' if b[5] is not None else '', ids)))
+        words = ' '.join(filter(None, (b[4], f'{b[5]:.2f}' if b[5] is not None else '', ids, by_two_eyes(b, ranged))))
         texts.append(labels.place(_slots(b, LABEL_PX), words, rgba))
     if lock is not None:
         for det in lock.detections:
@@ -769,7 +781,7 @@ def main(args=None):
 
     LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
     LAYERS = ('detections', 'tracks', 'lock', 'candidates', 'contours', 'features', 'size',
-              'model', 'latency')
+              'model', 'latency', 'ranged')
 
     class Overlay(Node):
         def __init__(self):
@@ -831,7 +843,8 @@ def main(args=None):
                         latest['candidates'] if same_frame(latest['candidates'], stamp) else None,
                         latest['contours'] if same_frame(latest['contours'], stamp) else None,
                         feats if fresh(feats, stamp, FEATURES_MAX_AGE_S) else None,
-                        latest['size'], trails=trails.lines(now)))
+                        latest['size'], trails=trails.lines(now),
+                        ranged=latest['ranged'] if fresh(latest['ranged'], stamp, RANGED_MAX_AGE_S) else None))
 
                 def on_detections(msg, latest=latest, draw=draw, streams=streams,
                                   trails=trails, pub=pub, say=say, cam=cam):
@@ -906,6 +919,8 @@ def main(args=None):
                     (TargetContours, f'{ns}/contours', on_same_frame('contours'), qos.DETECTIONS),
                     (TargetCorrespondences, f'{ns}/correspondences', on_same_frame('features'),
                      qos.DETECTIONS),
+                    # Drawn with the next picture: it is of one a few before.
+                    (DetectionFrame, f'{ns}/ranged', lambda msg, latest=latest: latest.update(ranged=msg), qos.DETECTIONS),
                     (CameraInfo, f'{ns}/camera_info', on_info, qos.CAMERA_INFO),
                 ], on_drop=lambda latest=latest, trails=trails: (
                     latest.update(dict.fromkeys(LAYERS), since=None), trails.paths.clear(),

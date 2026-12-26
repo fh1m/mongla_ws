@@ -707,6 +707,10 @@ class SetupMixin:
         from sensor_msgs.msg import Range
         self.create_subscription(Range, '/arati/vision/downward/floor_height', self._on_floor_height, 10,
                                  callback_group=self.timer_group)
+        from arati_interfaces.msg import DetectionFrame
+        from arati_vision.qos import DETECTIONS
+        self.create_subscription(DetectionFrame, '/arati/vision/forward/ranged', self._on_two_eyes, DETECTIONS,
+                                 callback_group=self.timer_group)
         # Subscribed unconditionally, gated per message on the parameter, so
         # `ros2 param set ... velocity_uplink true` works mid-run -- the
         # startup-only-timer defect this file has already had once.

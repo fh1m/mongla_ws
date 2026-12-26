@@ -72,6 +72,7 @@
 | `ros2 run arati_vision lock_node` | `arati_vision.lock_node:main` |
 | `ros2 run arati_vision pnp_node` | `arati_vision.pnp_node:main` |
 | `ros2 run arati_vision pose_fuse_node` | `arati_vision.pose_fuse_node:main` |
+| `ros2 run arati_vision stereo_node` | `arati_vision.stereo_node:main` |
 | `ros2 run arati_vision vision_check` | `arati_vision.utils.check_pipeline:main` |
 | `ros2 run arati_vision water_check` | `arati_vision.utils.water_check:main` |
 | `ros2 run arati_vision vision_thrust_check` | `arati_vision.utils.check_thrust:main` |
@@ -181,6 +182,9 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `split` | `auto` | (passed to vision_pi.launch.py, which sets the default) One vision process per camera. auto: when the bottom camera does not detect, so the forward one still opens the chip directly. true: always; two detectors then share the chip through the HailoRT service, 6 ms slower an inference (measured-bars 86). false: one process. |
 | `fwd_device_path` | `` | (passed to vision_pi.launch.py, which sets the default) |
 | `dwn_device_path` | `` | (passed to vision_pi.launch.py, which sets the default) |
+| `stereo` | `` | (passed to vision_pi.launch.py, which sets the default) The calibration file of the forward pair (arati_vision/stereo_range.py): a range from two eyes for every box, which the manager puts beside the range its size gives. Empty = one eye. The vehicle has no such file yet. |
+| `stereo_left` | `/arati/vision/forward/stream/compressed` | (passed to vision_pi.launch.py, which sets the default) The left eye's JPEGs, the eye that detects. |
+| `stereo_right` | `/arati/vision/forward_right/stream/compressed` | (passed to vision_pi.launch.py, which sets the default) The right eye's JPEGs, stamped with the same instant. |
 
 ### `arati_vision/capture_three.launch.py`
 
@@ -338,6 +342,9 @@ WARNING: `ros2 launch` **silently ignores** a `name:=value` the file does not de
 | `split` | `auto` | One vision process per camera. auto: when the bottom camera does not detect, so the forward one still opens the chip directly. true: always; two detectors then share the chip through the HailoRT service, 6 ms slower an inference (measured-bars 86). false: one process. |
 | `fwd_device_path` | `` |  |
 | `dwn_device_path` | `` |  |
+| `stereo` | `` | The calibration file of the forward pair (arati_vision/stereo_range.py): a range from two eyes for every box, which the manager puts beside the range its size gives. Empty = one eye. The vehicle has no such file yet. |
+| `stereo_left` | `/arati/vision/forward/stream/compressed` | The left eye's JPEGs, the eye that detects. |
+| `stereo_right` | `/arati/vision/forward_right/stream/compressed` | The right eye's JPEGs, stamped with the same instant. |
 
 ## 3b. Missions — `arati_planner/missions/`
 
@@ -595,6 +602,16 @@ manager's `vision.*` gains are declared from a table and are listed in
 | `min_poses` | `MIN_POSES` |
 | `max_ambiguity` | `0.9` |
 | `max_reproj_px` | `10.0` |
+
+**`arati_vision/stereo_node.py`** — 5 parameters
+
+| parameter | default |
+|---|---|
+| `calibration` | `''` |
+| `medium` | `'water'` |
+| `rate_hz` | `10.0` |
+| `left_topic` | `f'{ns}/stream/compressed'` |
+| `right_topic` | `'/arati/vision/forward_right/stream/compressed'` |
 
 **`arati_vision/tracker_node.py`** — 14 parameters
 

@@ -281,6 +281,8 @@ with no summary line shows as *(no summary)* until it gets one.
 | `qos.py` | One QoS table for the vision topics, imported by every end of every link. |
 | `seeing.py` | Can this camera see at all? A blinded camera and an empty scene look alike. |
 | `stamps.py` | When was this actually SEEN? One implementation, every consumer. |
+| `stereo_node.py` | The forward pair: a measured range for what the detector found, beside the range its box's size gives. |
+| `stereo_range.py` | How far a thing in a box is, by two eyes side by side: no ROS here. |
 | `target_geometry.py` | Committed prop widths, keyed by the class name the detector emits. |
 | `tool_geometry.py` | Where each tool is, relative to the camera that aims it. |
 | `tracker_node.py` | subscribe to detections, publish stable tracks. |

@@ -58,6 +58,8 @@ FED_ELSEWHERE = {
         'flow:=true with lane_lines:=true'),
     '/arati/vision/downward/floor_height': (
         'src/arati_vision/arati_vision/flow/flow_node.py', 'flow:=true'),
+    '/arati/vision/forward/ranged': (
+        'src/arati_vision/arati_vision/stereo_node.py', 'vision:=true with stereo:=, the calibration of the forward pair'),
     '/arati/course': (
         'src/arati_planner/arati_planner/dsl_heading.py',
         "the course a mission names with use_course(); the manager reads where its props should stand"),

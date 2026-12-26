@@ -49,6 +49,18 @@ def test_a_box_lands_on_the_detectors_pixels():
     assert out.texts[0].text == 'gate 0.80'
 
 
+def test_a_box_says_how_far_two_eyes_put_it():
+    def ranged(cx, label, metres):
+        d = _det(cx, 180, 100, 60, label)
+        d.results[0].pose.pose.position.z = metres
+        d.results[0].pose.covariance[14] = 0.04
+        return _arr(d)
+    box = _arr(_det(320, 180, 100, 60))
+    assert annotate(STAMP, box, ranged=ranged(330, 'gate', 4.23)).texts[0].text == 'gate 0.80 4.2 m +/- 0.2'
+    for other in (ranged(900, 'gate', 4.23), ranged(320, 'drum_red', 4.23)):      # another box; another thing
+        assert annotate(STAMP, box, ranged=other).texts[0].text == 'gate 0.80'
+
+
 def test_every_layer_is_drawn_and_the_lock_stands_out():
     out = annotate(STAMP, _arr(_det(100, 100, 20, 20), _det(300, 100, 20, 20)),
                    tracks=_arr(_det(100, 100, 20, 20, track='7')),

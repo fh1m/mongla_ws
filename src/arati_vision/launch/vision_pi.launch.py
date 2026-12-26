@@ -378,6 +378,14 @@ def arguments() -> list:
         # simulator's cameras (arati_sim), through everything after the lens.
         DeclareLaunchArgument('fwd_device_path', default_value=''),
         DeclareLaunchArgument('dwn_device_path', default_value=''),
+        DeclareLaunchArgument(
+            'stereo', default_value='',
+            description='The calibration file of the forward pair (arati_vision/stereo_range.py): a range from two eyes for every box, '
+                        'which the manager puts beside the range its size gives. Empty = one eye. The vehicle has no such file yet.'),
+        DeclareLaunchArgument('stereo_left', default_value='/arati/vision/forward/stream/compressed',
+                              description='The left eye\'s JPEGs, the eye that detects.'),
+        DeclareLaunchArgument('stereo_right', default_value='/arati/vision/forward_right/stream/compressed',
+                              description='The right eye\'s JPEGs, stamped with the same instant.'),
     ]
 
 
@@ -596,6 +604,13 @@ def generate_launch_description():
             condition=when('lock', camera_name),
         )
 
+    def two_eyes() -> Node:
+        return Node(
+            package='arati_vision', executable='stereo_node', name='arati_stereo', output='screen', ros_arguments=_QUIET,
+            parameters=[{'calibration': LaunchConfiguration('stereo'), 'medium': LaunchConfiguration('medium'),
+                         'left_topic': LaunchConfiguration('stereo_left'), 'right_topic': LaunchConfiguration('stereo_right')}],
+            condition=IfCondition(PythonExpression(["'", LaunchConfiguration('stereo'), "' != ''"])))
+
     # `launch: vision_pi:` in ~/.arati/bringup.yaml re-defaults these, and its
     # `nodes:` reach the nodes below -- only when this file is the one typed.
     args, settings = launch_defaults.for_launch_file(args, __file__)
@@ -628,6 +643,7 @@ def generate_launch_description():
         *respawning(lambda: solver_near('downward'), 'the downward near pose solver'),
         *respawning(lambda: pose_fuse('forward'), 'the forward pose fuse'),
         *respawning(lambda: pose_fuse('downward'), 'the downward pose fuse'),
+        *respawning(two_eyes, 'the range from two eyes'),
         Node(package='arati_vision', executable='vision_display',
              name='arati_display', output='screen',
              parameters=[{'camera': 'forward'}],

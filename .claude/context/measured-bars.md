@@ -249,6 +249,7 @@ is how `recommend()` happened.
 - [176. A colour reader that can say none (2026-12-26)](#176-a-colour-reader-that-can-say-none-2026-12-26)
 - [177. A lane line that is a flare (2026-12-26)](#177-a-lane-line-that-is-a-flare-2026-12-26)
 - [178. The detector of the finals: `sauvc_v8s` (2026-12-26)](#178-the-detector-of-the-finals-sauvc_v8s-2026-12-26)
+- [179. A range from two eyes, beside the range of a box's size (2026-12-26, simulated)](#179-a-range-from-two-eyes-beside-the-range-of-a-boxs-size-2026-12-26-simulated)
 <!-- contents:end -->
 
 ---
@@ -12265,3 +12266,20 @@ And in flight, one flight each, the vehicle's code the same but for the last few
 So it is taken for what it finds from afar and in blue water, not for the exam. On the exam's real arena, float, through the chip's own parser: gate AP 0.99, flares 0.96, drums 0.93. The orange flare under 2 m is not found, and by then the map
 has held it for metres.
 
+## 179. A range from two eyes, beside the range of a box's size (2026-12-26, simulated)
+
+The forward pair, 100 mm apart, the right eye turned 0.4, 0.8 and -0.5 degrees, each picture through its own lens and port (`stereo_node`, `stereo_range`). Every box of a whole finals on arena 21 that both eyes could place, against where the
+prop stood (arati_sim `tools/score_ranged.py`); a box with no such prop within 4 degrees of its line is left out (40 of 2116). The calibration given to Arati was wrong by 0.04 degrees of yaw, 0.8 px, the worst Durbin's prototype left:
+
+| metres | boxes | by size: median off | wrong by over 1/4 | two eyes: median off | wrong by over 1/4 | within 2 sigma |
+|---|---|---|---|---|---|---|
+| 0 to 2 | 50 | 32.9 % | 56.0 % | 1.1 % | 6.0 % | 94 % |
+| 2 to 4 | 563 | 6.9 | 28.2 | 2.6 | 0.5 | 96 |
+| 4 to 8 | 637 | 4.4 | 4.1 | 4.0 | 1.1 | 96 |
+| 8 to 20 | 826 | 8.2 | 0.0 | 6.9 | 0.2 | 98 |
+
+What it repairs is the gross error of a thing cut short or grown: the orange flare from 2 to 4 m was over a quarter wrong in 46 % by its size and 0.8 % by two eyes. With the exact calibration the medians are 0.3 to 0.8 % past 2 m.
+So where the two disagree by more than twice their sigmas the eyes are taken, else they are weighed. A gate keeps its size: in single drawn pictures the eyes took the wall for it in 2 of 14 (`tools/score_stereo.py`); in these two flights they did not past 2 m.
+The points did not move (187.9 and 187.7 against 187.8 with one eye): on this arena the map's many looks already held.
+
+Not measured: a real pair. Durbin has no calibration and its pictures are not proved to be of one instant at 120 Hz, so `stereo:=` is empty on the vehicle and the node refuses to start without the file. Its cost on Kutum is not measured either.
