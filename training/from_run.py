@@ -9,12 +9,13 @@ Any bag of Arati's will do: the session's, a mission's blackbox, the Recording t
 
     images/<camera>/<time>.jpg   the picture as it was recorded, not written again; <time> is when it was TAKEN, in milliseconds of the run
     rows.jsonl                   one line a picture: turn rates, acceleration, lean, heading, depth, motors, what was asked of them, speed over the
-                                 floor, what the detector found in this very picture, what the map of the run held, the verb and the mission's line
+                                 floor, what the detector found, and how far from this picture it looked (`found_off_ms`, 0: in this very one), what the map
+                                 of the run held, the verb and the mission's line
     run.json                     what the bag had, how many pictures, and how far the picture's clock is off the gyro's
 
-A number between two messages is drawn between them; a word is the last one said. What was not there, or is older than it may be, is
+A number between two messages is drawn between them; a word, and a list of things, is the last one said. What was not there, or is older than it may be, is
 null and never 0. The clock is measured, not believed: how the picture slides in a turn is laid over the gyro, and the lag at which
-the two agree best is `picture_after_gyro_ms`.
+the two agree best is `picture_after_gyro_ms`; null when they do not agree, as for a camera that looks down.
 """
 import argparse
 import bisect
@@ -24,7 +25,7 @@ import pathlib
 import sys
 
 NS = 1e9
-FAR_S = {'quick': 0.15, 'slow': 1.0, 'word': 3600.0}         # how far from a picture a message may lie and still be told of it
+FAR_S = {'quick': 0.15, 'slow': 1.0, 'said': 1.0, 'word': 3600.0}         # how far from a picture a message may lie and still be told of it
 
 
 def _imu(m):
@@ -61,18 +62,21 @@ COLUMNS = {
     'lean': ('/arati/imu', _imu, 'quick'),
     'state': ('/arati/state', lambda m: dict(armed=m.armed, mode=m.mode, yaw_deg=m.yaw_deg, depth_m=m.depth_m, battery_v=m.battery_voltage), 'slow'),
     'held_heading_deg': ('/arati/held_heading', lambda m: m.data, 'slow'),
-    'rpm': ('/arati/esc_rpm', lambda m: list(m.data), 'slow'),
+    'rpm': ('/arati/esc_rpm', lambda m: [math.nan if v == SILENT else v for v in m.data], 'slow'),
     'esc_temp_c': ('/arati/esc_temp', lambda m: list(m.data), 'word'),
     'demand': ('/arati/demand', _vector, 'slow'),
     'asked': ('/arati/command_frame', _vector, 'slow'),
     'board_speed': ('/arati/board_velocity', _speed, 'slow'),
     'floor_speed': ('/arati/vision/downward/control_velocity', _speed, 'quick'),
     'floor_m': ('/arati/vision/downward/floor_height', lambda m: m.range, 'slow'),
-    'around': ('/arati/around', _word, 'slow'),
+    'around': ('/arati/around', _word, 'said'),
     'doing': ('/arati/doing', _word, 'word'),
     'task': ('/arati/mission/task', _word, 'word'),
     'line': ('/arati/mission/line', _word, 'word'),
 }
+SILENT = -2147483648     # /arati/esc_rpm: a motor whose speed nobody measured
+LOOKED_S = 0.07          # two pictures of a 30 Hz camera; a hull that turns 30 degrees a second moves 40 px in it
+AGREES = 0.5             # the self-test's clock agrees at 0.95 and more, a recorded forward camera's at 0.8, one that looks down at 0.02
 CAMERAS = ('forward', 'downward', 'left', 'right')
 
 
@@ -96,10 +100,10 @@ def turned(a, b, f):
 def at(times, values, t, kind):
     """The value at `t`, or None when nothing was said near enough."""
     k = bisect.bisect_right(times, t)
-    far = FAR_S[kind]
-    if kind == 'word' or k in (0, len(times)):
-        k = max(0, k - 1) if kind == 'word' or k else 0
-        ok = times and (0 <= t - times[k] <= far if kind == 'word' else abs(t - times[k]) <= far)
+    far, last = FAR_S[kind], kind in ('word', 'said')
+    if last or k in (0, len(times)):
+        k = max(0, k - 1) if last or k else 0
+        ok = times and (0 <= t - times[k] <= far if last else abs(t - times[k]) <= far)
         return values[k] if ok else None
     a, b = times[k - 1], times[k]
     if b - a > 2 * far or min(t - a, b - t) > far:
@@ -136,7 +140,7 @@ def lag_ms(slid, gyro_t, gyro_z):
     tries = np.arange(-0.30, 0.301, 0.005)
     fit = [abs(np.corrcoef(s, np.interp(t1 - d, gyro_t, angle) - np.interp(t0 - d, gyro_t, angle))[0, 1]) for d in tries]
     best = int(np.argmax(fit))
-    return dict(picture_after_gyro_ms=round(1000 * float(tries[best])), agree=round(float(fit[best]), 3), turns=len(slid))
+    return dict(picture_after_gyro_ms=round(1000 * float(tries[best])) if fit[best] >= AGREES else None, agree=round(float(fit[best]), 3), turns=len(slid))
 
 
 def read(bag):
@@ -191,7 +195,7 @@ def export(messages, out, rate=4.0):
             continue
         cam, what = topic.split('/')[3], topic.rsplit('/', 1)[1]
         if what == 'detections':
-            found[cam, round(t, 3)] = _boxes(m)
+            found.setdefault(cam, []).append((t, _boxes(m)))
             continue
         small = cv2.imdecode(np.frombuffer(bytes(m.data), np.uint8), cv2.IMREAD_REDUCED_GRAYSCALE_4)
         if small is None:
@@ -211,9 +215,17 @@ def export(messages, out, rate=4.0):
     for name in said:                                   # headers may come out of order
         order = sorted(range(len(said[name][0])), key=said[name][0].__getitem__)
         said[name] = [said[name][0][k] for k in order], [said[name][1][k] for k in order]
+    looks = {cam: sorted(some, key=lambda x: x[0]) for cam, some in found.items()}
+
+    def looked(cam, t):
+        some = looks.get(cam, [])
+        k = bisect.bisect_left(some, t, key=lambda x: x[0])
+        near = min(some[max(0, k - 1):k + 1], key=lambda x: abs(x[0] - t), default=(math.inf, None))
+        off = near[0] - t
+        return dict(found=near[1], found_off_ms=round(1000 * off)) if abs(off) <= LOOKED_S else dict(found=None, found_off_ms=None)
     with open(out / 'rows.jsonl', 'w') as rows:
         for cam, t, file in shots:
-            row = dict(picture=str(file.relative_to(out)), camera=cam, t=round(t - first, 4), unix=round(t, 4), found=found.get((cam, round(t, 3))))
+            row = dict(picture=str(file.relative_to(out)), camera=cam, t=round(t - first, 4), unix=round(t, 4), **looked(cam, t))
             row.update({name: clean(at(*said[name], t, kind)) for name, (_, _, kind) in COLUMNS.items()})
             rows.write(json.dumps(row) + '\n')
     gyro = said['gyro_rad_s']
@@ -242,6 +254,13 @@ def self_test():
             yield '/arati/imu_rates', N(**vars(stamp(t)), vector=N(x=0., y=0., z=.35 * 1.7 * math.cos(1.7 * t))), t + .01
             if k % 50 == 0 and k < 2000:
                 yield '/arati/state', N(**vars(stamp(t)), armed=True, mode='AUTO', yaw_deg=(358 + k / 50 * .5) % 360, depth_m=float('nan'), battery_voltage=15.), t
+            if k % 20 == 0:                               # the map changes its mind at every word, and motor 2 says nothing
+                things = [{'number': n, 'hits': 3 + k} for n in ((1, 2) if k % 40 else (7, 9))]
+                yield '/arati/around', N(data=json.dumps({'things': things})), t
+                yield '/arati/esc_rpm', N(data=[1200, SILENT]), t
+            if k % 15 == 0:                               # a look at one picture of three
+                box = N(center=N(position=N(x=k, y=0.)), size_x=1., size_y=1.)
+                yield '/arati/vision/forward/detections', N(**vars(stamp(t + late)), detections=[N(results=[N(hypothesis=N(class_id='gate', score=.9))], bbox=box)]), t + .06
             if k % 5 == 0:
                 x = int(2000 + 900 * yaw(t))
                 ok, jpg = cv2.imencode('.jpg', wall[:, x - 160:x + 160])
@@ -255,9 +274,17 @@ def self_test():
             assert len(rows) == got['pictures']['forward'] and 150 < len(rows) < 170, len(rows)
             r = rows[30]
             assert abs(r['gyro_rad_s'][2] - .35 * 1.7 * math.cos(1.7 * r['unix'])) < 1e-3
-            assert r['state']['depth_m'] is None and r['state']['mode'] == 'AUTO' and r['rpm'] is None and r['found'] is None
+            assert r['state']['depth_m'] is None and r['state']['mode'] == 'AUTO' and r['state']['mode'] == 'AUTO'
             assert (r['state']['yaw_deg'] + 180) % 360 - 180 < 10
+            assert all(r['rpm'] == [1200, None] for r in rows[1:]), 'a silent motor is none, and no number'
+            assert all([t['number'] for t in r['around']['things']] in ([1, 2], [7, 9]) for r in rows), 'things are not averaged'
+            looks = [r for r in rows if r['found']]
+            assert len(looks) > .9 * len(rows) and {0} < {abs(r['found_off_ms']) for r in looks} <= {0, 50}, 'every picture has the nearest look, and how far off it was'
             assert rows[-1]['state'] is None               # it had stopped talking 20 s before
+    nothing = np.random.default_rng(2)
+    t = np.arange(0, 30, .05)
+    noise = lag_ms([(a, a + .05, float(nothing.normal(0, .02))) for a in t], np.arange(0, 31, .01), .6 * np.cos(np.arange(0, 31, .01)))
+    assert noise['picture_after_gyro_ms'] is None and noise['agree'] < AGREES, 'a camera that agrees with nothing has no delay to tell'
     assert abs(turned(359., 1., .5) - 360.) < 1e-9
     print('from_run: ok')
 
