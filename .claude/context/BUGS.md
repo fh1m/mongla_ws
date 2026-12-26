@@ -1990,6 +1990,13 @@ Over 25 mm mosaic 9 to 23 % of the speeds were 20 to 80 cm/s wrong. `bottom-trac
 Checked on two close pictures first (measured-bars 162); now by comparing pairs of many ages, which a wrong tile cannot all fit
 (`flow/still_floor.py`, 164). `test_still_floor.py`.
 
+### B-220: `motor_test` said "tested" of a thruster that never turned `REPRODUCED 2026-12-26` **FIXED**
+
+It reported that the board had taken the command, and nothing of the motor: a dead ESC, a loose plug and a good thruster read the same. It says the speed the
+board read meanwhile now, and fails with DID NOT TURN when the ESC answers and the motor stood; with no speed read (an ESC without Bluejay) it says that only your eyes know.
+Which way it turned is still yours to see: signed speeds (`ESC_STATUS`) are sent only while all motors of a bank have a direction, which one motor alone never gives; the first version read those, and
+the firmware's own code in the simulator answered nothing. On that code: motor 1 at 20 % 2796 rpm, motor 3 at -20 % 2753 rpm. Not on the vehicle yet.
+
 ### B-219: a model that got its `.hef` lost its detector wherever there is no Hailo `REPRODUCED 2026-12-26` **FIXED**
 
 `sauvc_v8s` flew all night as a `.pt`. With its `.hef` beside it (#913) the stem resolved to that one on every computer, the simulator and the dev boxes had no
